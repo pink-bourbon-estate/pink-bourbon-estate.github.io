@@ -119,3 +119,14 @@
   .bjj .find { margin-left: 0; max-width: none; flex-basis: 100%; }
   .bjj svg.map { height: 62vh; min-height: 340px; }
 }
+
+/* each transition lists the techniques that make it happen */
+.bjj .dests { display: grid; gap: 6px; }
+.bjj .dest { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--paper, transparent); }
+.bjj .dest > summary { cursor: pointer; list-style: none; }
+.bjj .dest > summary::-webkit-details-marker { display: none; }
+.bjj .desthead { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.bjj .moves { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 4px; }
+.bjj .moves li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; line-height: 1.35; }
+.bjj .moves li > span:first-of-type { min-width: 0; overflow-wrap: anywhere; }
+.bjj .chip.to { font-size: 12px; }

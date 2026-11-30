@@ -360,6 +360,60 @@ s('Turtle','Half Guard','escape','Sit guard / roll to guard','bottom'); s('Turtl
 s('Crucifix','Back Control','trans','Back control','top'); s('Truck','Calf Lock','sub','Calf slicer','top'); s('Truck','Heel Hook','sub','Twister / heel hook','top')
 s('Standing','Closed Guard','trans','Pull guard','any'); s('Standing','Open Guard','trans','Pull guard / sit','any'); s('Standing','Side Control','trans','Takedown','top'); s('Standing','Turtle','trans','Takedown to turtle','top'); s('Standing','Half Guard','trans','Takedown to half guard','top'); s('Standing','Back Control','trans','Back take from standing','top'); s('Standing','Mount','trans','Takedown to mount','top')
 for a,b,t,l,r in S: addedge(a,b,l,r,'suggested',t)
+# ---- moves: which technique takes you from one position to the next
+# Every sweep, pass, transition and escape in a position's notes is given the position it normally ends in.
+# "named" = the technique's own name says where it ends (back take, sweep to mount, X guard sweep ...).
+# "usual" = the name is silent, so this is where that kind of move normally ends (a guard pass: side control).
+# Moves that stay in the same position (defending a submission, troubleshooting notes) get no destination.
+SKIP=re.compile(r'troubleshoot|counter|defen[cs]e|detail|avoid|prevent|stalling|^option \d|^(high|low) mount$|^(armlock|americana)$|^escape second|^(clear|fall on)')
+SUBDEST=[('arm ?lock|armbar','Armlock'),('triangle','Triangle'),('omoplata','Omoplata'),('kimura','Kimura'),('foot ?lock','Footlock'),('heel ?hook','Heel Hook'),('toe ?hold','Toe Hold'),('knee ?bar','Kneebar'),('calf','Calf Lock')]
+NAMED=[('single leg takedown|takedown','Standing'),('back take|take back|back control|truck entries','Back Control'),
+       ('mount','Mount'),('to regular x|to x ?guard|x ?guard sweep','X Guard'),('to single leg x|single leg x guard sweep','Single Leg X'),
+       ('to butterfly','Butterfly'),('knee slice|knee cut','Side Control'),('^closed guard$','Closed Guard')]
+ESC_DEFAULT={'Mount':'Half Guard','Technical Mount':'Half Guard','S Mount':'Half Guard','Side Control':'Half Guard','North South':'Half Guard','Back Control':'Half Guard','Turtle':'Open Guard'}
+def where(p,role,t):
+    """(destination, 'named' or 'usual') or None"""
+    n=t['n'].lower(); k=t['k']; fam=FAMILY.get(p)
+    if t.get('ref') or k not in('sub','sweep','pass','trans','escape') or SKIP.search(n): return None
+    if k=='escape':
+        if fam not in('Dominant','Neutral') or role!='bottom': return None
+        if not re.search(r'escape|hip shovel|backdoor|scoop',n): return None
+        if re.search(r'choke|armlock|americana|kimura|triangle|omoplata|footlock|heel|kneebar|lock',n): return None
+        return (ESC_DEFAULT.get(p),'usual') if ESC_DEFAULT.get(p) else None
+    if k=='sub' or re.search(r'to arm ?lock|^(modified |straight |lapel )?arm ?lock|armlock (from|off|while|variation)',n):
+        if 'arm triangle' in n or 'choke' in n and k!='sub': return None
+        for rx,b in SUBDEST:
+            if re.search(rx,n) and b!=p: return (b,'named')
+        return None
+    for rx,b in NAMED:
+        if re.search(rx,n) and b!=p and not (b=='Mount' and p in('Mount','Technical Mount','S Mount') and k!='trans'):
+            if b=='Mount' and re.search(r'technical|s mount',n): continue
+            return (b,'named')
+    if k=='pass' and role=='top': return ('Side Control','usual')
+    if k=='sweep': return ('Mount' if p=='Closed Guard' else 'Side Control','usual') if fam=='Guard' else None
+    return None
+def flat_t(l):
+    for t in l:
+        yield t
+        yield from flat_t(t.get('ch',[]))
+MOVES=0
+for p,pd in POSOUT.items():
+    for role in('top','bottom','any'):
+        for t in flat_t(pd['roles'][role]):
+            w=where(p,role,t)
+            if not w or w[0] not in POSOUT or w[0]==p: continue
+            t['to']=w[0]
+            if w[1]=='usual': t['u']=1
+            e=EDG.setdefault((p,w[0]),{'a':p,'b':w[0],'labels':[],'src':'yours','roles':[],'t':None})
+            e['src']='yours'
+            if role!='any' and role not in e['roles']: e['roles'].append(role)
+            e.setdefault('moves',[])
+            if norm(t['n']) not in [norm(m['n']) for m in e['moves']]:
+                m={'n':t['n'],'k':t['k'],'r':role}
+                if w[1]=='usual': m['u']=1
+                e['moves'].append(m); MOVES+=1
+            if not e['t']: e['t']={'sub':'sub','sweep':'sweep','pass':'pass','escape':'escape'}.get(t['k'],'trans')
+print('moves',MOVES)
 EL=[]
 for e in EDG.values():
     e['labels']=e['labels'][:4]
