@@ -35,3 +35,16 @@
 .bjj .detail { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--line); background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; font-size: 15px; }
 .bjj .detail:empty { display: none; }
 @media (max-width: 640px) { .bjj .cvwrap { height: 64vh; } }
+
+/* Dynamic chart: the same boxes as coloured dots, joined by the same arrows */
+.bjj .cv.dyn .nd { left: 0 !important; top: 0 !important; width: 16px !important; height: 16px !important; padding: 0; border-radius: 50%; overflow: visible; background: var(--mute) !important; border: 2px solid var(--bg); will-change: transform; }
+.bjj .cv.dyn .nd.c1 { background: var(--k1) !important; } .bjj .cv.dyn .nd.c2 { background: var(--k2) !important; } .bjj .cv.dyn .nd.c3 { background: var(--k3) !important; }
+.bjj .cv.dyn .nd.c4 { background: var(--k4) !important; } .bjj .cv.dyn .nd.c5 { background: var(--k5) !important; } .bjj .cv.dyn .nd.c6 { background: var(--k6) !important; width: 20px !important; height: 20px !important; }
+.bjj .cv.dyn .nd .tx { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); display: none; white-space: nowrap; font-size: 14px; font-weight: 400; color: var(--ink); text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg); pointer-events: none; }
+.bjj .cv.dyn .nd.c6 .tx { display: block; font-size: 18px; font-weight: 600; left: 28px; text-transform: uppercase; }
+.bjj .cv.dyn.lab .nd .tx, .bjj .cv.dyn .nd.hit .tx, .bjj .cv.dyn .nd.sel .tx { display: block; }
+.bjj .cv.dyn .gp { display: none; }
+.bjj .cv.dyn path { stroke-width: 1.2px; opacity: .55; }
+.bjj .cv.dyn .nd.off { opacity: .1; }
+.bjj .cv.dyn .nd.sel { outline: 3px solid var(--ink); outline-offset: 1px; }
+.bjj .cv.dyn .nd.hit { outline: 3px solid var(--accent); outline-offset: 1px; }
