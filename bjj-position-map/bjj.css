@@ -1,139 +1,37 @@
-/* Jiu-Jitsu Position Map: styles on top of the site stylesheet (../style.css).
-   Quiet and monochrome like the rest of the site; colour is used only to tell position families
-   and technique kinds apart. Mid-lightness colours read on both the light and dark theme. */
-.bjj {
-  --f-guard: hsl(153 42% 44%); --f-dom: hsl(32 72% 50%); --f-neutral: hsl(215 10% 52%); --f-pass: hsl(256 42% 62%); --f-sub: hsl(2 62% 56%);
-  --k-sub: hsl(2 62% 56%); --k-sweep: hsl(137 45% 44%); --k-trans: hsl(32 72% 50%); --k-escape: hsl(210 62% 54%);
-  --k-defence: hsl(188 60% 42%); --k-pass: hsl(256 42% 62%); --k-tech: hsl(215 10% 52%); --k-note: hsl(215 8% 62%);
-  --warn: hsl(14 70% 46%); --warnbg: hsl(14 80% 50% / .12);
-}
-.bjj .hint { color: var(--mute); font-size: 13px; }
-.bjj .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0; border: 0; grid-template-columns: none; }
-.bjj .mono { font-variant-numeric: tabular-nums; }
-.bjj .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--k-tech); }
-.bjj .dot.k { background: var(--c); }
-.k-sub { --c: var(--k-sub); } .k-sweep { --c: var(--k-sweep); } .k-trans { --c: var(--k-trans); } .k-escape { --c: var(--k-escape); }
-.k-defence { --c: var(--k-defence); } .k-pass { --c: var(--k-pass); } .k-tech { --c: var(--k-tech); } .k-note { --c: var(--k-note); }
-.bjj h2.sub { margin-top: 28px; }
+/* Jiu-Jitsu Position Map: draws my Obsidian canvases. Everything is scoped under .bjj. */
+.bjj { --k1: hsl(2 62% 56%); --k2: hsl(32 72% 50%); --k3: hsl(48 85% 46%); --k4: hsl(137 45% 44%); --k5: hsl(188 60% 42%); --k6: hsl(256 42% 62%); }
+.bjj .tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 10px; }
+.bjj .tools select, .bjj .tools input[type=search] { width: auto; max-width: 100%; font: inherit; font-size: 15px; padding: 6px 8px; background: var(--bg); color: var(--ink); border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; min-width: 0; }
+.bjj .tools input[type=search] { width: 200px; max-width: 100%; }
+.bjj .seg { display: inline-flex; gap: 0; align-items: center; }
+.bjj .seg .hint { margin-right: 8px; }
+.bjj .seg button { font: inherit; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; padding: 6px 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--ink); margin-left: -1px; cursor: pointer; }
+.bjj .seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.bjj .hint { font-size: 13px; color: var(--mute); }
+.bjj .zoom { display: inline-flex; gap: 4px; }
+.bjj .zoom button { font: inherit; padding: 4px 10px; background: var(--bg); color: var(--ink); border: 1px solid var(--ink); cursor: pointer; }
 
-.bjj .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; font-size: 12px; letter-spacing: 0; text-transform: none; border: 1px solid var(--line); border-radius: 99px; }
-.bjj .chip:hover { border-color: var(--ink); }
-.bjj .tagbox { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 0 6px; border: 1px solid var(--line); color: var(--mute); }
-.bjj .tagbox.yours { color: var(--ink); border-color: var(--ink); }
-.bjj [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.bjj .seg { display: inline-flex; align-items: center; gap: 4px; }
-.bjj .seg button { padding: 4px 12px; }
-.bjj .tools { margin-bottom: 12px; }
-.bjj .find { position: relative; margin-left: auto; flex: 1 1 220px; max-width: 360px; }
-.bjj .find input { width: 100%; }
-.bjj .results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--bg); border: 1px solid var(--ink); max-height: 60vh; overflow: auto; z-index: 5; }
-.bjj .results button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; text-transform: none; letter-spacing: 0; font-size: 14px; }
-.bjj .results button small { display: block; color: var(--mute); font-size: 12px; }
-.bjj .results button:hover small { color: inherit; }
-
-/* map */
-.bjj .mapgrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
-.bjj .mapcard { border: 1px solid var(--line); background: var(--soft); }
-.bjj svg.map { display: block; width: 100%; height: min(72vh, 700px); min-height: 380px; touch-action: none; cursor: grab; }
-.bjj svg.map text { font: 11.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--soft); stroke-width: 3px; pointer-events: none; }
-.bjj .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
-.bjj .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-.bjj .edge { fill: none; stroke: var(--mute); stroke-width: 1.2; opacity: .5; }
-.bjj .edge.sug { stroke-dasharray: 4 4; opacity: .35; }
-.bjj .edge.dim { opacity: .08; }
-.bjj .edge.hot { opacity: 1; stroke-width: 2.2; stroke: var(--c); }
-.bjj .node circle { stroke: var(--soft); stroke-width: 2; cursor: pointer; }
-.bjj .node.dim { opacity: .35; }
-.bjj .node.sel circle { stroke: var(--ink); stroke-width: 3; }
-.bjj .side h2 { font-size: 26px; text-transform: uppercase; letter-spacing: -0.01em; font-weight: 500; border: 0; padding: 0; margin: 0 0 4px; }
-.bjj .side h3 { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); margin: 18px 0 6px; }
-.bjj .meterrows { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; margin: 14px 0; font-size: 12px; }
-.bjj .meter { height: 6px; background: var(--line); }
-.bjj .meter b { display: block; height: 100%; background: var(--c); }
-.bjj .outlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.bjj .outlist .lbl { display: block; color: var(--mute); font-size: 12px; margin-top: 1px; }
-
-/* position view */
-.bjj .poshead { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-end; justify-content: space-between; margin: 4px 0 16px; }
-.bjj .poshead h2 { font-size: clamp(32px, 6vw, 54px); line-height: 1; text-transform: uppercase; font-weight: 400; letter-spacing: -0.03em; border: 0; padding: 0; margin: 4px 0 0; }
-.bjj .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px 32px; margin-bottom: 20px; }
-.bjj .flow h3, .bjj .grp h3 { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); margin: 0 0 8px; }
-.bjj .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.bjj .rtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
-.bjj .rtabs .n { font-size: 11px; opacity: .7; margin-left: 8px; }
-.bjj .groups { columns: 2 360px; column-gap: 32px; }
-.bjj .grp { break-inside: avoid; margin: 0 0 24px; border-top: 1px solid var(--ink); padding-top: 10px; }
-.bjj .grp h3 { display: flex; align-items: center; gap: 8px; color: var(--ink); }
-.bjj .grp h3 .n { margin-left: auto; color: var(--mute); }
-.bjj ul.tl { list-style: none; margin: 0; padding: 0; }
-.bjj ul.tl ul.tl { margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); }
-.bjj ul.tl li { padding: 3px 0; }
-.bjj .tl details { border: 0; padding: 0; }
-.bjj .tl summary { list-style: none; display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
-.bjj .tl summary::-webkit-details-marker { display: none; }
-.bjj .tl summary::before { content: "\25B8"; color: var(--mute); font-size: 11px; width: 10px; flex: none; }
-.bjj .tl details[open] > summary::before { content: "\25BE"; }
-.bjj .tl .leaf { display: flex; gap: 8px; align-items: baseline; padding-left: 18px; }
-.bjj .tl .nm { min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
-.bjj .tl .ref { color: var(--mute); font-style: italic; }
-.bjj .tl .ang { font-size: 10.5px; color: var(--mute); border: 1px solid var(--line); padding: 0 4px; flex: none; }
-.bjj .tl mark { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; }
-.bjj .empty { color: var(--mute); padding: 20px; border: 1px dashed var(--line); text-align: center; }
-.bjj .warnbox { background: var(--warnbg); color: var(--ink); padding: 10px 14px; margin-bottom: 14px; font-size: 14px; border-left: 3px solid var(--warn); }
-
-/* game plan */
-.bjj .routes-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 0 0 12px; }
-.bjj .path { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); }
-.bjj .pnode { padding: 6px 12px; border: 1px solid var(--ink); border-left: 6px solid var(--c, var(--f-neutral)); font-weight: 500; }
-.bjj .parrow { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: var(--mute); max-width: 150px; text-align: center; line-height: 1.25; }
-.bjj .fam-Guard { --c: var(--f-guard); } .bjj .fam-Dominant { --c: var(--f-dom); } .bjj .fam-Neutral { --c: var(--f-neutral); }
-.bjj .fam-Passing { --c: var(--f-pass); } .bjj .fam-Submission { --c: var(--f-sub); } .bjj .fam-Technique { --c: var(--f-neutral); }
-.bjj .optgroup h4 { margin: 14px 0 4px; font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); display: flex; gap: 8px; align-items: center; }
-.bjj .opt { display: flex; width: 100%; gap: 8px; align-items: baseline; text-align: left; padding: 7px 10px; margin-bottom: 4px; text-transform: none; letter-spacing: 0; font-size: 14px; }
-.bjj .opt .lbl { color: inherit; opacity: .7; font-size: 12px; margin-left: auto; text-align: right; }
-.bjj textarea, .bjj .namebox { width: 100%; font: inherit; padding: 8px 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 0; }
-.bjj .saved { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
-
-/* coverage */
-.bjj .gaplist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 24px; }
-.bjj .gaplist li { display: flex; gap: 8px; align-items: baseline; }
-.bjj .rowlink { all: unset; cursor: pointer; font-weight: 500; }
-.bjj .rowlink:hover, .bjj .rowlink:focus-visible { text-decoration: underline; color: var(--accent); }
-.bjj table.cov { min-width: 880px; font-size: 13px; }
-.bjj table.cov th, .bjj table.cov td { text-align: center; padding: 6px 8px; }
-.bjj table.cov th:first-child, .bjj table.cov td:first-child { text-align: left; position: sticky; left: 0; background: var(--bg); }
-.bjj table.cov td.gap { background: var(--warnbg); color: var(--warn); font-weight: 600; }
-.bjj table.cov td.zero { color: var(--mute); }
-.bjj table.cov .sep { border-left: 2px solid var(--line); }
-.bjj table.cov tr.fam td { background: var(--soft); text-align: left; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
-
-/* principles */
-.bjj .fw { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 40px; }
-.bjj .fw h3 { font-size: 20px; margin: 4px 0 8px; }
-.bjj .fw ol { list-style: none; margin: 0 0 24px; padding: 0; }
-.bjj .fw li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.bjj .fw li b { font-weight: 500; letter-spacing: .06em; text-transform: uppercase; font-size: 12px; padding-top: 3px; }
-
-@media (max-width: 860px) {
-  .bjj .mapgrid { grid-template-columns: minmax(0, 1fr); }
-  .bjj .find { margin-left: 0; max-width: none; flex-basis: 100%; }
-  .bjj svg.map { height: 62vh; min-height: 340px; }
-}
-
-/* each transition lists the techniques that make it happen */
-.bjj .dests { display: grid; gap: 6px; }
-.bjj .dest { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--paper, transparent); }
-.bjj .dest > summary { cursor: pointer; list-style: none; }
-.bjj .dest > summary::-webkit-details-marker { display: none; }
-.bjj .desthead { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
-.bjj .moves { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 4px; }
-.bjj .moves li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; line-height: 1.35; }
-.bjj .moves li > span:first-of-type { min-width: 0; overflow-wrap: anywhere; }
-.bjj .chip.to { font-size: 12px; }
-
-/* technique dots between positions */
-.bjj svg.map .tech .tl { fill: none; stroke: var(--c); stroke-width: 1.2; opacity: .7; }
-.bjj svg.map .tech circle { fill: var(--c); stroke: var(--bg); stroke-width: 1.5; }
-.bjj svg.map .tech.dim { opacity: .12; }
-.bjj svg.map .tech.hot .tl { stroke-width: 1.6; }
-.bjj svg.map .tlabel { font-size: 9.5px; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.bjj .cvwrap { position: relative; height: 78vh; min-height: 420px; border: 1px solid var(--line); background: var(--soft); overflow: hidden; touch-action: none; cursor: grab; }
+.bjj .cvwrap.drag { cursor: grabbing; }
+.bjj .cv { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.bjj .cv svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.bjj .cv path { fill: none; stroke: var(--mute); stroke-width: 1.6px; opacity: .75; }
+.bjj .cv path.off { opacity: .08; }
+.bjj .nd { position: absolute; box-sizing: border-box; padding: 6px 9px; font-size: 15px; line-height: 1.3; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; border: 2px solid var(--mute); border-radius: 6px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.bjj .nd.c1 { border-color: var(--k1); background: color-mix(in srgb, var(--k1) 14%, var(--bg)); }
+.bjj .nd.c2 { border-color: var(--k2); background: color-mix(in srgb, var(--k2) 14%, var(--bg)); }
+.bjj .nd.c3 { border-color: var(--k3); background: color-mix(in srgb, var(--k3) 14%, var(--bg)); }
+.bjj .nd.c4 { border-color: var(--k4); background: color-mix(in srgb, var(--k4) 14%, var(--bg)); }
+.bjj .nd.c5 { border-color: var(--k5); background: color-mix(in srgb, var(--k5) 14%, var(--bg)); }
+.bjj .nd.c6 { border-color: var(--k6); background: color-mix(in srgb, var(--k6) 18%, var(--bg)); font-weight: 600; }
+.bjj .nd.off { opacity: .12; }
+.bjj .nd.hit { outline: 4px solid var(--accent); outline-offset: 2px; }
+.bjj .nd.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
+.bjj .gp { position: absolute; box-sizing: border-box; border: 2px solid var(--mute); border-radius: 10px; background: color-mix(in srgb, var(--mute) 3%, transparent); }
+.bjj .gp.c1 { border-color: var(--k1); } .bjj .gp.c2 { border-color: var(--k2); } .bjj .gp.c3 { border-color: var(--k3); }
+.bjj .gp.c4 { border-color: var(--k4); } .bjj .gp.c5 { border-color: var(--k5); } .bjj .gp.c6 { border-color: var(--k6); }
+.bjj .gp span { position: absolute; left: 12px; top: -44px; font-size: 32px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.bjj .gp.off { opacity: .25; }
+.bjj .detail { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--line); background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; font-size: 15px; }
+.bjj .detail:empty { display: none; }
+@media (max-width: 640px) { .bjj .cvwrap { height: 64vh; } }

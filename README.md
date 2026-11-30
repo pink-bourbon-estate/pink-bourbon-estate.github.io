@@ -31,7 +31,7 @@ All tools are works in progress: expect bugs, and not every one is actively main
 - `video-editing-toolkit/`: a landing page and a browser demo (`demo/`) of the Video Editing Toolkit app; the demo is plain JavaScript in `vet.js` and uses no libraries. The app itself is in the Toolkits repository.
 - `sightline/`: three small piano pages (PDF-to-MIDI demo, player, score lab) with a shared engine in `pc.js`; public-domain MIDI in `scores/`, Salamander Grand Piano recordings (CC BY 3.0, Alexander Holm) in `samples/`.
 - `mobility-and-physio/`, `skincare-and-care/`, `nutrition-and-macros/`: more small tools built on `tracker.js`.
-- `bjj-position-map/`: an interactive map of jiu-jitsu positions with a top/bottom filter, game-plan builder and coverage check. `data.js` is generated from Obsidian canvases by `build_data.py`.
+- `bjj-position-map/`: draws my Obsidian jiu-jitsu flow canvases as they are, with pan, zoom, search and a top/bottom filter. `canvases.js` is generated from the canvas files by `build_canvases.py`.
 - `pregnancy-and-baby/`: a pregnancy and newborn tracker built on `tracker.js`, following NHS guidance, with a unit switcher (metric, imperial, US). `data.js` holds the schedules and advice, `labour.js` the contraction maths (practice or labour, and an estimated birth window; plain functions), `units.js` the conversions, and the `tabs-*.js` files draw the pages that need their own code.
 - `language-lab/`, `chess-lab/`: demos of bigger ideas (see the plan on each page).
 - `shell.js` and `info.js`: the four standard tabs every project has (Sources, My Data, Example Data, FAQ). `shell.js` builds them; `info.js` holds each project's sources and FAQ words. To add a project, add an entry to `info.js` and load both files on its page.
