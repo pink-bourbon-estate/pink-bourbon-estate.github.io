@@ -43,6 +43,16 @@
   const total = (p) => count(p, 'top') + count(p, 'bottom') + count(p, 'any');
   const techniques = D.positions.reduce((n, p) => n + total(p), 0);
   const yours = E.filter((e) => e.src === 'yours').length;
+  const KSHORT = { sub: 'Submission', sweep: 'Sweep', pass: 'Pass', trans: 'Transition', escape: 'Escape' };
+  /** The techniques that take you along a transition: the ones in my notes, then any older one-line labels.
+      m.u means the name does not say where it ends, so the destination is where that kind of move usually ends. */
+  function movesOf(e, side) {
+    const list = (e.moves || []).filter((m) => !side || side === 'both' || m.r === 'any' || m.r === side);
+    const have = new Set(list.map((m) => norm(m.n)));
+    (e.labels || []).forEach((l) => { if (!have.has(norm(l)) && (!e.moves || !e.moves.length)) list.push({ n: l, k: e.t || 'trans', r: 'any' }); });
+    return list;
+  }
+  const moveHtml = (m) => `<li><i class="dot k k-${m.k === 'trans' ? 'trans' : m.k}" title="${KSHORT[m.k] || ''}"></i><span>${esc(m.n)}</span>${m.u ? '<span class="tagbox" title="The name does not say where it ends. This is where this kind of move usually ends.">usually</span>' : ''}</li>`;
 
   /* ------------------------------------------------------------ state and navigation */
   const S = { view: 'map', pos: 'Closed Guard', role: 'bottom', sel: 'Closed Guard', filter: '', side: 'both', showSug: true, showSub: false, plan: [{ pos: 'Closed Guard' }] };
@@ -106,7 +116,7 @@
   let mapBuilt = false;
 
   /** Does this transition show with the current filters? (suggested on/off, and which side you are on) */
-  const edgeOK = (e) => (S.showSug || e.src === 'yours') && (S.side === 'both' || !e.roles.length || e.roles.includes(S.side));
+  const edgeOK = (e) => (S.showSug || e.src === 'yours') && (S.side === 'both' || !e.roles.length || e.roles.includes(S.side)) && (S.side === 'both' || !e.moves || movesOf(e, S.side).length > 0);
   const showNode = (p) => S.showSub || (p.fam !== 'Submission' && p.fam !== 'Technique');
   const radius = (p) => Math.max(9, Math.min(30, 6 + Math.sqrt(total(p)) * 1.9));
 
@@ -169,7 +179,7 @@
     nodes = D.positions.filter(showNode).map((p) => ({ id: p.name, p, r: radius(p), x: layoutPos[p.name].x, y: layoutPos[p.name].y }));
     const idx = Object.fromEntries(nodes.map((n) => [n.id, n]));
     links = E.filter((e) => idx[e.a] && idx[e.b] && edgeOK(e)).map((e) => ({ s: idx[e.a], t: idx[e.b], e, path: svgEl('path', { class: 'edge' + (e.src === 'yours' ? '' : ' sug'), 'marker-end': 'url(#bjj-arr)' }) }));
-    links.forEach((l) => { const t = svgEl('title'); t.textContent = `${l.e.a} to ${l.e.b}: ${l.e.labels.join('; ') || ETYPE[l.e.t]} (${l.e.src === 'yours' ? 'my link' : 'suggested'})`; l.path.append(t); gEdges.append(l.path); });
+    links.forEach((l) => { const t = svgEl('title'); t.textContent = `${l.e.a} to ${l.e.b}: ${movesOf(l.e, S.side).slice(0, 6).map((m) => m.n).join('; ') || ETYPE[l.e.t]} (${l.e.src === 'yours' ? 'my link' : 'suggested'})`; l.path.append(t); gEdges.append(l.path); });
     nodes.forEach((n) => {
       const g = svgEl('g', { class: 'node', tabindex: 0 }); g.dataset.id = n.id; n.g = g;
       g.append(svgEl('circle', { r: n.r, style: 'fill:' + FAMCOL[n.p.fam] }));
@@ -228,6 +238,14 @@
   }
 
   const chipPos = (n, extra) => `<button type="button" class="chip" data-pos="${esc(n)}"><i class="dot" style="background:${FAMCOL[P[n].fam]}"></i>${esc(n)}${extra || ''}</button>`;
+  /** One destination with every technique that gets you there. */
+  function destBlock(e, side) {
+    const ms = movesOf(e, side);
+    const head = `<div class="desthead">${chipPos(e.b)}<span class="hint">${ms.length ? ms.length + ' way' + (ms.length > 1 ? 's' : '') : ''}</span>${e.src === 'yours' ? '<span class="tagbox yours">mine</span>' : '<span class="tagbox">suggested</span>'}</div>`;
+    if (!ms.length) return `<div class="dest">${head}<p class="hint">${esc(e.labels[0] || ETYPE[e.t] || '')}</p></div>`;
+    const sideTag = (m) => (side === 'both' && m.r !== 'any' ? `<span class="hint">${m.r}</span>` : '');
+    return `<details class="dest"${ms.length <= 4 ? ' open' : ''}><summary>${head}</summary><ul class="moves">${ms.map((m) => moveHtml(m).replace('</li>', sideTag(m) + '</li>')).join('')}</ul></details>`;
+  }
   function renderSide() {
     const n = S.sel, p = P[n]; if (!p) return;
     const o = out[n].filter(edgeOK), i = inn[n].filter(edgeOK);
@@ -237,7 +255,7 @@
       <div class="row"><button type="button" data-open="${esc(n)}">Open ${esc(n)}</button>${S.side !== 'both' ? `<button type="button" data-openrole="${esc(n)}">${S.side === 'top' ? 'Top' : 'Bottom'} techniques</button>` : ''}</div>
       <div class="meterrows">${rows}</div>
       <h3>From here you can go${sideWord}</h3>
-      ${o.length ? `<ul class="outlist">${o.map((e) => `<li><span class="row" style="gap:6px">${chipPos(e.b)}${e.src === 'yours' ? '<span class="tagbox yours">mine</span>' : ''}</span><span class="lbl">${esc(ETYPE[e.t] || '')}${e.labels[0] ? ': ' + esc(e.labels[0]) : ''}</span></li>`).join('')}</ul>` : `<p class="hint">Nothing mapped${sideWord} from here yet.</p>`}
+      ${o.length ? `<div class="dests">${o.map((e) => destBlock(e, S.side)).join('')}</div>` : `<p class="hint">Nothing mapped${sideWord} from here yet.</p>`}
       <h3>You arrive from</h3>
       ${i.length ? `<div class="chips">${i.map((e) => chipPos(e.a)).join('')}</div>` : '<p class="hint">Nothing leads here yet.</p>'}`;
   }
@@ -253,7 +271,7 @@
   }
   function techItem(t, q) {
     const kids = (t.ch || []).filter((c) => matches(c, q)), link = resolve(t.n), own = link && link !== S.pos ? link : null;
-    const label = `<i class="dot k k-${t.k}" title="${KINDS[t.k]}"></i>${t.a ? `<span class="ang">${t.a}°</span>` : ''}<span class="nm${t.ref ? ' ref' : ''}">${mark(t.n)}${t.ref ? ' (see also)' : ''}</span>${own ? `<button type="button" class="chip" data-goto="${esc(own)}">${esc(own)} →</button>` : ''}`;
+    const label = `<i class="dot k k-${t.k}" title="${KINDS[t.k]}"></i>${t.a ? `<span class="ang">${t.a}°</span>` : ''}<span class="nm${t.ref ? ' ref' : ''}">${mark(t.n)}${t.ref ? ' (see also)' : ''}</span>${own ? `<button type="button" class="chip" data-goto="${esc(own)}">${esc(own)} →</button>` : ''}${t.to && !own ? `<button type="button" class="chip to" data-goto="${esc(t.to)}" title="${t.u ? 'Usually ends here' : 'Ends here'}">→ ${esc(t.to)}${t.u ? ' (usually)' : ''}</button>` : ''}`;
     if (!kids.length) return `<li><div class="leaf">${label}</div></li>`;
     return `<li><details${q ? ' open' : ''}><summary>${label}<span class="hint mono">${kids.length}</span></summary><ul class="tl">${kids.map((c) => techItem(c, q)).join('')}</ul></details></li>`;
   }
@@ -265,12 +283,16 @@
     items.forEach((t) => { (groups[t.k] = groups[t.k] || []).push(t); });
     const blocks = KORDER.filter((k) => groups[k]).map((k) => `<section class="grp k-${k}"><h3><i class="dot k k-${k}"></i>${KINDS[k]}<span class="n">${groups[k].length}</span></h3><ul class="tl">${groups[k].map((t) => techItem(t, q)).join('')}</ul></section>`).join('');
     const unmapped = !total(p) && !p.roles.top.length && !p.roles.bottom.length;
+    const sideNow = S.role === 'any' ? 'both' : S.role;
+    const oe = o.filter((e) => e.src === 'yours' || S.showSug).filter((e) => !e.moves || movesOf(e, sideNow).length);
+    const leaving = oe.map((e) => destBlock(e, sideNow)).join('');
+    const arriving = i.map((e) => { const ms = movesOf(e, 'both'); return `<details class="dest"><summary><div class="desthead">${chipPos(e.a)}<span class="hint">${ms.length} way${ms.length === 1 ? '' : 's'}</span></div></summary><ul class="moves">${ms.map(moveHtml).join('')}</ul></details>`; }).join('');
     const opts = D.positions.slice().sort((a, b) => a.name.localeCompare(b.name)).map((x) => `<option${x.name === p.name ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
     el.position.innerHTML = `<div id="bjj-ptools"></div>
       <div class="poshead"><div><span class="tag">${FAMLABEL[p.fam]} · ${total(p)} techniques</span><h2>${esc(p.name)}</h2></div>
         <div class="row"><label class="hint" for="bjj-pick">Position</label><select id="bjj-pick">${opts}</select><input id="bjj-filter" type="search" class="namebox" style="width:180px" placeholder="Filter this position" value="${esc(q)}" aria-label="Filter this position"></div></div>
-      <div class="flow"><div><h3>Leads to</h3><div class="chips">${o.length ? o.map((e) => `<span class="row" style="gap:4px">${chipPos(e.b, `<span class="hint">${esc(e.labels[0] || ETYPE[e.t] || '')}</span>`)}${e.src === 'yours' ? '<span class="tagbox yours">mine</span>' : ''}</span>`).join('') : '<span class="hint">No outgoing transitions mapped.</span>'}</div></div>
-        <div><h3>Reached from</h3><div class="chips">${i.length ? i.map((e) => chipPos(e.a)).join('') : '<span class="hint">Nothing leads here yet.</span>'}</div></div></div>
+      <div class="flow"><div><h3>How you leave ${esc(p.name)}</h3>${leaving ? `<div class="dests">${leaving}</div>` : '<span class="hint">No outgoing transitions mapped on this side.</span>'}</div>
+        <div><h3>How you arrive</h3><div class="dests">${arriving || '<span class="hint">Nothing leads here yet.</span>'}</div></div></div>
       ${unmapped ? `<div class="warnbox">Nothing is mapped for ${esc(p.name)} yet. It is here so the map connects, and it is a gap to fill.</div>` : ''}
       <div class="rtabs" role="group" aria-label="Side">${roles.map((r) => `<button type="button" data-role="${r}" aria-pressed="${r === S.role}">${roleLabel(p, r)}<span class="n">${r === 'any' ? p.roles.any.length : count(p, r)}</span></button>`).join('')}</div>
       ${blocks ? `<div class="groups">${blocks}</div>` : `<div class="empty">${q ? 'Nothing matches that filter.' : 'Nothing mapped on this side yet.'}</div>`}`;
@@ -320,8 +342,12 @@
     $('#pl-start').value = S.plan[0].pos;
     $('#pl-chain').innerHTML = chain(S.plan) + (S.plan.length > 1 ? '<p><button type="button" id="pl-undo">Undo last step</button></p>' : '');
     const cur = S.plan[S.plan.length - 1].pos, seen = new Set(S.plan.map((s) => s.pos));
-    const groups = {}; out[cur].filter((e) => !seen.has(e.b)).forEach((e) => { (groups[e.t || 'trans'] = groups[e.t || 'trans'] || []).push(e); });
-    const html = ['sub', 'sweep', 'pass', 'trans', 'escape'].filter((k) => groups[k]).map((k) => `<div class="optgroup"><h4><i class="dot k k-${k}"></i>${PLURAL[k]}</h4>${groups[k].map((e) => `<button type="button" class="opt" data-step="${esc(e.b)}|${esc(e.labels[0] || '')}|${e.src}"><b>${esc(e.b)}</b>${e.src === 'yours' ? '<span class="tagbox yours">mine</span>' : ''}<span class="lbl">${esc(e.labels[0] || '')}</span></button>`).join('')}</div>`).join('');
+    const groups = {};
+    out[cur].filter((e) => !seen.has(e.b)).forEach((e) => {
+      const ms = movesOf(e, 'both');
+      (ms.length ? ms : [{ n: e.labels[0] || ETYPE[e.t] || '', k: e.t || 'trans', r: 'any' }]).forEach((m) => { (groups[m.k === 'defence' ? 'escape' : m.k] = groups[m.k === 'defence' ? 'escape' : m.k] || []).push({ e, m }); });
+    });
+    const html = ['sub', 'sweep', 'pass', 'trans', 'escape'].filter((k) => groups[k]).map((k) => `<div class="optgroup"><h4><i class="dot k k-${k}"></i>${PLURAL[k]}</h4>${groups[k].map(({ e, m }) => `<button type="button" class="opt" data-step="${esc(e.b)}|${esc(m.n)}|${e.src}"><b>${esc(m.n)}</b><span class="lbl">→ ${esc(e.b)}${m.u ? ' (usually)' : ''}${m.r !== 'any' ? ' · from ' + m.r : ''}</span></button>`).join('')}</div>`).join('');
     $('#pl-options').innerHTML = `<h3>From ${esc(cur)} you can</h3>` + (html || '<div class="empty">Dead end. Nothing leads out of here in the map.</div>');
     const u = $('#pl-undo'); if (u) u.onclick = () => { S.plan.pop(); renderPlan(); };
     $$('#pl-options [data-step]').forEach((b) => { b.onclick = () => { const [pos, label, src] = b.dataset.step.split('|'); S.plan.push({ pos, label, src }); renderPlan(); }; });
@@ -340,7 +366,7 @@
       out[cur].forEach((e) => {
         if (seen.has(e.b) || (!sug && e.src !== 'yours')) return;
         if (P[e.b].fam === 'Submission' && e.b !== to) return;
-        seen.add(e.b); path.push({ pos: e.b, label: e.labels[0] || ETYPE[e.t], src: e.src }); dfs(e.b, path, seen); path.pop(); seen.delete(e.b);
+        seen.add(e.b); path.push({ pos: e.b, label: movesOf(e, 'both').slice(0, 2).map((m) => m.n).join(' / ') || e.labels[0] || ETYPE[e.t], src: e.src }); dfs(e.b, path, seen); path.pop(); seen.delete(e.b);
       });
     })(from, [{ pos: from }], new Set([from]));
     const mine = (r) => r.filter((s) => s.src === 'yours').length;
