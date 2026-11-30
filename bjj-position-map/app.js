@@ -55,7 +55,7 @@
   const moveHtml = (m) => `<li><i class="dot k k-${m.k === 'trans' ? 'trans' : m.k}" title="${KSHORT[m.k] || ''}"></i><span>${esc(m.n)}</span>${m.u ? '<span class="tagbox" title="The name does not say where it ends. This is where this kind of move usually ends.">usually</span>' : ''}</li>`;
 
   /* ------------------------------------------------------------ state and navigation */
-  const S = { view: 'map', pos: 'Closed Guard', role: 'bottom', sel: 'Closed Guard', filter: '', side: 'both', showSug: true, showSub: false, plan: [{ pos: 'Closed Guard' }] };
+  const S = { view: 'map', pos: 'Closed Guard', role: 'bottom', sel: 'Closed Guard', filter: '', side: 'both', showSug: true, showSub: false, showTech: false, plan: [{ pos: 'Closed Guard' }] };
   const VIEW_ID = { map: 'map', position: 'position', routes: 'game-plan', coverage: 'coverage', principles: 'principles' };
   const ID_VIEW = Object.fromEntries(Object.entries(VIEW_ID).map(([k, v]) => [v, k]));
   const el = { map: $('#v-map'), position: $('#v-position'), routes: $('#v-routes'), coverage: $('#v-coverage'), principles: $('#v-principles') };
@@ -112,7 +112,7 @@
   /* ------------------------------------------------------------ MAP */
   const W = 1100, H = 720, SVGNS = 'http://www.w3.org/2000/svg';
   const svgEl = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
-  let svg, gEdges, gNodes, nodes = [], links = [], layoutKey = null, layoutPos = {}, base = { x: 0, y: 0, w: W, h: H }, view = { x: 0, y: 0, w: W, h: H };
+  let svg, gEdges, gTech, gNodes, nodes = [], links = [], layoutKey = null, layoutPos = {}, base = { x: 0, y: 0, w: W, h: H }, view = { x: 0, y: 0, w: W, h: H };
   let mapBuilt = false;
 
   /** Does this transition show with the current filters? (suggested on/off, and which side you are on) */
@@ -147,7 +147,7 @@
     const first = document.createElement('div'); first.className = 'seg'; first.setAttribute('role', 'group'); first.setAttribute('aria-label', 'Which side you are on');
     first.innerHTML = '<span class="hint">You are</span>' + sideBtn('both', 'Either') + sideBtn('top', 'On top') + sideBtn('bottom', 'On bottom');
     const sw = (id, label, on) => { const l = document.createElement('label'); l.className = 'hint'; l.style.cssText = 'display:inline-flex;gap:6px;align-items:center;cursor:pointer'; l.innerHTML = `<input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}`; return l; };
-    const tools = toolsRow([first, sw('bjj-sug', 'Suggested links', true), sw('bjj-sub', 'Submissions', false), Object.assign(document.createElement('span'), { className: 'hint', id: 'bjj-hint' })]);
+    const tools = toolsRow([first, sw('bjj-sug', 'Suggested links', true), sw('bjj-sub', 'Submissions', false), sw('bjj-tech', 'Techniques on every link', false), Object.assign(document.createElement('span'), { className: 'hint', id: 'bjj-hint' })]);
     el.map.append(tools);
     const grid = document.createElement('div'); grid.className = 'mapgrid';
     grid.innerHTML = '<div class="mapcard"><svg class="map" role="img" aria-label="Graph of positions and the transitions between them"></svg><div class="legend"></div></div><aside class="side" id="bjj-side" aria-live="polite"></aside>';
@@ -157,6 +157,7 @@
     first.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.side = b.dataset.s; refreshMap(); } });
     $('#bjj-sug').addEventListener('change', (e) => { S.showSug = e.target.checked; refreshMap(); });
     $('#bjj-sub').addEventListener('change', (e) => { S.showSub = e.target.checked; refreshMap(); });
+    $('#bjj-tech').addEventListener('change', (e) => { S.showTech = e.target.checked; buildTech(); positionMap(); highlight(); });
     attachPanZoom();
     el.map.addEventListener('click', (e) => {
       const c = e.target.closest('[data-pos]'); if (c) { const n = c.dataset.pos; if (!showNode(P[n])) { S.showSub = true; $('#bjj-sub').checked = true; S.sel = n; refreshMap(); } else selectNode(n); return; }
@@ -175,7 +176,7 @@
     svg.replaceChildren();
     const defs = svgEl('defs');
     [['bjj-arr', 'var(--mute)'], ['bjj-arrh', 'var(--ink)']].forEach(([id, c]) => { const m = svgEl('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }); m.append(svgEl('path', { d: 'M0,0L10,5L0,10z', style: 'fill:' + c })); defs.append(m); });
-    gEdges = svgEl('g'); gNodes = svgEl('g'); svg.append(defs, gEdges, gNodes);
+    gEdges = svgEl('g'); gTech = svgEl('g'); gNodes = svgEl('g'); svg.append(defs, gEdges, gTech, gNodes);
     nodes = D.positions.filter(showNode).map((p) => ({ id: p.name, p, r: radius(p), x: layoutPos[p.name].x, y: layoutPos[p.name].y }));
     const idx = Object.fromEntries(nodes.map((n) => [n.id, n]));
     links = E.filter((e) => idx[e.a] && idx[e.b] && edgeOK(e)).map((e) => ({ s: idx[e.a], t: idx[e.b], e, path: svgEl('path', { class: 'edge' + (e.src === 'yours' ? '' : ' sug'), 'marker-end': 'url(#bjj-arr)' }) }));
@@ -192,7 +193,7 @@
     const x0 = Math.min(...xs) - 70, x1 = Math.max(...xs) + 70, y0 = Math.min(...ys) - 50, y1 = Math.max(...ys) + 50;
     base = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; view = { ...base }; setView();
     if (!idx[S.sel]) S.sel = 'Closed Guard';
-    positionMap(); highlight();
+    buildTech(); positionMap(); highlight();
   }
   /** Set curved arrows and node positions from the node coordinates. */
   function positionMap() {
@@ -203,14 +204,57 @@
       l.path.setAttribute('d', `M${sx},${sy}Q${mx},${my} ${tx},${ty}`);
     });
     nodes.forEach((n) => n.g.setAttribute('transform', `translate(${n.x},${n.y})`));
+    placeTech();
+  }
+  /** Technique dots between two positions: position, then one dot per sweep / pass / transition / submission, then the next position.
+      They show for the selected position, or on every link when "Techniques on every link" is ticked. */
+  function buildTech() {
+    gTech.replaceChildren();
+    links.forEach((l) => {
+      l.tech = null; l.path.style.display = '';
+      if (!(S.showTech || l.s.id === S.sel || l.t.id === S.sel)) return;
+      let ms = movesOf(l.e, S.side);
+      if (!ms.length && l.e.labels.length) ms = [{ n: l.e.labels[0], k: l.e.t || 'trans', r: 'any' }];
+      if (!ms.length) return;
+      l.path.style.display = 'none';
+      const showText = ms.length <= 5 && !S.showTech;
+      l.tech = ms.map((m, i) => {
+        const g = svgEl('g', { class: 'tech k-' + m.k });
+        const a = svgEl('path', { class: 'tl' }), b = svgEl('path', { class: 'tl', 'marker-end': 'url(#bjj-arr)' });
+        const c = svgEl('circle', { r: S.showTech ? 3.5 : 5 });
+        const tt = svgEl('title'); tt.textContent = `${l.e.a} → ${m.n} → ${l.e.b}${m.u ? ' (usually ends here)' : ''}`; c.append(tt);
+        g.append(a, b, c);
+        let txt = null;
+        if (showText) { txt = svgEl('text', { class: 'tlabel', dy: 3 }); txt.textContent = m.n.length > 30 ? m.n.slice(0, 29) + '…' : m.n; g.append(txt); }
+        gTech.append(g);
+        return { g, a, b, c, txt, i, n: ms.length };
+      });
+    });
+  }
+  function placeTech() {
+    links.forEach((l) => {
+      if (!l.tech) return;
+      const dx = l.t.x - l.s.x, dy = l.t.y - l.s.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, vx = -uy, vy = ux;
+      const n = l.tech.length, gap = n <= 5 ? 22 : n <= 12 ? 12 : 8;
+      l.tech.forEach((t) => {
+        const off = (t.i - (n - 1) / 2) * gap, along = n > 5 ? (t.i % 2 ? 0.58 : 0.42) : 0.5;
+        const x = l.s.x + dx * along + vx * off, y = l.s.y + dy * along + vy * off;
+        const trim = (nd, px, py, extra) => { const ex = px - nd.x, ey = py - nd.y, el_ = Math.hypot(ex, ey) || 1; return [nd.x + ex / el_ * (nd.r + extra), nd.y + ey / el_ * (nd.r + extra)]; };
+        const [sx, sy] = trim(l.s, x, y, 2), [tx, ty] = trim(l.t, x, y, 5);
+        t.a.setAttribute('d', `M${sx},${sy}L${x},${y}`); t.b.setAttribute('d', `M${x},${y}L${tx},${ty}`);
+        t.c.setAttribute('cx', x); t.c.setAttribute('cy', y);
+        if (t.txt) { t.txt.setAttribute('x', x + 9); t.txt.setAttribute('y', y); }
+      });
+    });
   }
   function highlight() {
     const s = S.sel, near = new Set([s]), linked = new Set();
     links.forEach((l) => { linked.add(l.s.id); linked.add(l.t.id); if (l.s.id === s) near.add(l.t.id); if (l.t.id === s) near.add(l.s.id); });
     nodes.forEach((n) => { n.g.classList.toggle('sel', n.id === s); n.g.classList.toggle('dim', !near.has(n.id) || (S.side !== 'both' && !linked.has(n.id) && n.id !== s)); });
-    links.forEach((l) => { const hot = l.s.id === s || l.t.id === s; l.path.setAttribute('class', 'edge' + (l.e.src === 'yours' ? '' : ' sug') + (hot ? ' hot k-' + (l.e.t || 'trans') : ' dim')); l.path.setAttribute('marker-end', hot ? 'url(#bjj-arrh)' : 'url(#bjj-arr)'); });
+    links.forEach((l) => { const hot = l.s.id === s || l.t.id === s; l.path.setAttribute('class', 'edge' + (l.e.src === 'yours' ? '' : ' sug') + (hot ? ' hot k-' + (l.e.t || 'trans') : ' dim')); l.path.setAttribute('marker-end', hot ? 'url(#bjj-arrh)' : 'url(#bjj-arr)');
+      if (l.tech) l.tech.forEach((t) => { t.g.classList.toggle('hot', hot); t.g.classList.toggle('dim', !hot); }); });
   }
-  function selectNode(n) { S.sel = n; highlight(); renderSide(); }
+  function selectNode(n) { S.sel = n; buildTech(); positionMap(); highlight(); renderSide(); }
   const setView = () => svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
 
   /** Drag a dot to move it, drag the background to pan, wheel or pinch to zoom. */

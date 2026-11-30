@@ -130,3 +130,10 @@
 .bjj .moves li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; line-height: 1.35; }
 .bjj .moves li > span:first-of-type { min-width: 0; overflow-wrap: anywhere; }
 .bjj .chip.to { font-size: 12px; }
+
+/* technique dots between positions */
+.bjj svg.map .tech .tl { fill: none; stroke: var(--c); stroke-width: 1.2; opacity: .7; }
+.bjj svg.map .tech circle { fill: var(--c); stroke: var(--bg); stroke-width: 1.5; }
+.bjj svg.map .tech.dim { opacity: .12; }
+.bjj svg.map .tech.hot .tl { stroke-width: 1.6; }
+.bjj svg.map .tlabel { font-size: 9.5px; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
